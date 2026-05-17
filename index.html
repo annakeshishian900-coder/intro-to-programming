@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>cs work</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f7f6f2;
+    --text: #1a1a1a;
+    --muted: #888;
+    --border: #d8d5cc;
+    --accent: #1a1a1a;
+    --hover-bg: #efefeb;
+    --code-bg: #1e1e1e;
+    --code-text: #d4d4d4;
+    --kw: #569cd6;
+    --fn: #dcdcaa;
+    --str: #ce9178;
+    --comment: #6a9955;
+    --num: #b5cea8;
+    --type: #4ec9b0;
+    --pp: #c586c0;
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-weight: 300;
+    line-height: 1.6;
+  }
+
+  /* LAYOUT */
+  .shell {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 2rem;
+  }
+
+  header {
+    padding: 3.5rem 0 2rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 3rem;
+  }
+
+  header h1 {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.1rem;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+  }
+
+  header p {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 0.3rem;
+    font-family: 'DM Mono', monospace;
+    font-weight: 300;
+  }
+
+  /* FOLDERS */
+  .folder-section {
+    margin-bottom: 3.5rem;
+  }
+
+  .folder-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .folder-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* FILE ROWS */
+  .file-list { list-style: none; }
+
+  .file-item {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .file-item:first-child {
+    border-top: 1px solid var(--border);
+  }
+
+  .file-toggle {
+    width: 100%;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.85rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--text);
+    text-align: left;
+    transition: background 0.15s;
+    border-radius: 2px;
+  }
+
+  .file-toggle:hover {
+    background: var(--hover-bg);
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    margin: 0 -0.5rem;
+    width: calc(100% + 1rem);
+  }
+
+  .file-icon {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    min-width: 1rem;
+    transition: transform 0.2s;
+  }
+
+  .file-item.open .file-icon {
+    transform: rotate(90deg);
+  }
+
+  .file-name {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.88rem;
+    font-weight: 400;
+    flex: 1;
+  }
+
+  .file-desc {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-weight: 300;
+  }
+
+  /* CODE PANEL */
+  .code-panel {
+    display: none;
+    margin-bottom: 1rem;
+  }
+
+  .file-item.open .code-panel {
+    display: block;
+  }
+
+  .code-wrap {
+    background: var(--code-bg);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-top: 0.25rem;
+  }
+
+  .code-header {
+    padding: 0.55rem 1rem;
+    border-bottom: 1px solid #333;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .code-filename {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: #888;
+  }
+
+  .copy-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    background: none;
+    border: 1px solid #444;
+    color: #888;
+    padding: 0.2rem 0.6rem;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .copy-btn:hover { border-color: #888; color: #ccc; }
+  .copy-btn.copied { border-color: #6a9955; color: #6a9955; }
+
+  pre {
+    padding: 1.25rem 1.25rem 1.5rem;
+    overflow-x: auto;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    line-height: 1.7;
+    color: var(--code-text);
+    tab-size: 4;
+  }
+
+  /* SYNTAX HIGHLIGHT */
+  .kw  { color: var(--kw); }
+  .fn  { color: var(--fn); }
+  .str { color: var(--str); }
+  .cm  { color: var(--comment); font-style: italic; }
+  .nm  { color: var(--num); }
+  .ty  { color: var(--type); }
+  .pp  { color: var(--pp); }
+
+  /* VIDEO LINK CONTAINER */
+  .video-link-container {
+    margin-top: 0.75rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+  }
+
+  .video-link-container a {
+    color: var(--text);
+    text-decoration: underline;
+    transition: color 0.15s;
+  }
+
+  .video-link-container a:hover {
+    color: var(--muted);
+  }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2rem 0;
+    margin-top: 2rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header>
+    <h1>cs work</h1>
+    <p>C programming — homeworks &amp; projects</p>
+  </header>
+
+  <section class="folder-section">
+    <div class="folder-label">projects</div>
+    <ul class="file-list">
+
+      <li class="file-item">
+        <a href="https://engstube.aua.am/w/wUUeakvap4eouCFbAoSHFu" target="_blank" rel="noopener noreferrer" class="file-toggle">
+          <span class="file-icon">↗</span>
+          <span class="file-name" style="text-decoration: underline;">Project video: Maze Generator</span>
+          <span class="file-desc">external application demo video</span>
+        </a>
+      </li>
+
+      <li class="file-item" id="item-maze">
+        <button class="file-toggle" onclick="toggle('maze')">
+          <span class="file-icon">▶</span>
+          <span class="file-name">maze.c</span>
+          <span class="file-desc">random maze generator + BFS / DFS solver</span>
+        </button>
+        <div class="code-panel">
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="code-filename">maze.c</span>
+              <button class="copy-btn" onclick="copy('code-maze', this)">copy</button>
+            </div>
+            <pre id="code-maze"></pre>
+          </div>
+        </div>
+      </li>
+
+      <li class="file-item" id="item-readme">
+        <button class="file-toggle" onclick="toggle('readme')">
+          <span class="file-icon">▶</span>
+          <span class="file-name">README.md</span>
+          <span class="file-desc">maze setup, compilation guide & documentation</span>
+        </button>
+        <div class="code-panel">
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="code-filename">README.md</span>
+              <button class="copy-btn" onclick="copy('code-readme', this)">copy</button>
+            </div>
+            <pre id="code-readme"></pre>
+          </div>
+        </div>
+      </li>
+
+      <li class="file-item" id="item-documentation">
+        <button class="file-toggle" onclick="toggle('documentation')">
+          <span class="file-icon">▶</span>
+          <span class="file-name">documentation.txt</span>
+          <span class="file-desc">PRD, functional & development specifications</span>
+        </button>
+        <div class="code-panel">
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="code-filename">documentation.txt</span>
+              <button class="copy-btn" onclick="copy('code-documentation', this)">copy</button>
+            </div>
+            <pre id="code-documentation"></pre>
+          </div>
+        </div>
+      </li>
+
+    </ul>
+  </section>
+
+  <section class="folder-section">
+    <div class="folder-label">homework</div>
+    <ul class="file-list">
+
+      <li class="file-item" id="item-counter">
+        <button class="file-toggle" onclick="toggle('counter')">
+          <span class="file-icon">▶</span>
+          <span class="file-name">counter.c</span>
+          <span class="file-desc">letter frequency counter</span>
+        </button>
+        <div class="code-panel">
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="code-filename">counter.c</span>
+              <button class="copy-btn" onclick="copy('code-counter', this)">copy</button>
+            </div>
+            <pre id="code-counter"></pre>
+          </div>
+        </div>
+      </li>
+
+      <li class="file-item" id="item-sumarray">
+        <button class="file-toggle" onclick="toggle('sumarray')">
+          <span class="file-icon">▶</span>
+          <span class="file-name">sumarray.c</span>
+          <span class="file-desc">sum of an integer array using pointers</span>
+        </button>
+        <div class="code-panel">
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="code-filename">sumarray.c</span>
+              <button class="copy-btn" onclick="copy('code-sumarray', this)">copy</button>
+            </div>
+            <pre id="code-sumarray"></pre>
+          </div>
+        </div>
+      </li>
+
+      <li class="file-item" id="item-removemin">
+        <button class="file-toggle" onclick="toggle('removemin')">
+          <span class="file-icon">▶</span>
+          <span class="file-name">removemin.c</span>
+          <span class="file-desc">find and remove minimum value from array</span>
+        </button>
+        <div class="code-panel">
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="code-filename">removemin.c</span>
+              <button class="copy-btn" onclick="copy('code-removemin', this)">copy</button>
+            </div>
+            <pre id="code-removemin"></pre>
+          </div>
+        </div>
+      </li>
+
+      <li class="file-item" id="item-strfund">
+        <button class="file-toggle" onclick="toggle('strfund')">
+          <span class="file-icon">▶</span>
+          <span class="file-name">string_fundamentals.c</span>
+          <span class="file-desc">string replace and uppercase via pointers</span>
+        </button>
+        <div class="code-panel">
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="code-filename">string_fundamentals.c</span>
+              <button class="copy-btn" onclick="copy('code-sumarray', this)">copy</button>
+            </div>
+            <pre id="code-strfund"></pre>
+          </div>
+        </div>
+      </li>
+
+      <li class="file-item" id="item-replace">
+        <button class="file-toggle" onclick="toggle('replace')">
+          <span class="file-icon">▶</span>
+          <span class="file-name">replace.c</span>
+          <span class="file-desc">string manipulation — replace, shift, dedup, normalize</span>
+        </button>
+        <div class="code-panel">
+          <div class="code-wrap">
+            <div class="code-header">
+              <span class="code-filename">replace.c</span>
+              <button class="copy-btn" onclick="copy('code-replace', this)">copy</button>
+            </div>
+            <pre id="code-replace"></pre>
+          </div>
+        </div>
+      </li>
+
+    </ul>
+  </section>
+
+  <footer>no frameworks. just c.</footer>
+
+</div>
+
+<script>
+// ── raw source strings ────────────────────────────────────────────────────────
+
+const sources = {};
+
+sources['maze'] = `#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+#define BLUE  "\\033[34m"
+#define GREEN "\\033[32m"
+#define RESET "\\033[0m"
+
+typedef struct { int x, y; } Node;
+
+/* maze gen */
+
+void carveMaze(int x, int y, int width, int height, char maze[height][width]) {
+    int dx[] = {0, 0, 1, -1};
+    int dy[] = {1, -1, 0, 0};
+
+    maze[y][x] = ' ';
+
+    for (int i = 0; i < 4; i++) {
+        int r = rand() % 4;
+        int tx = dx[i], ty = dy[i];
+        dx[i] = dx[r]; dy[i] = dy[r];
+        dx[r] = tx;    dy[r] = ty;
+    }
+
+    for (int i = 0; i < 4; i++) {
+        int nx = x + dx[i] * 2;
+        int ny = y + dy[i] * 2;
+        if (nx > 0 && nx < width - 1 && ny > 0 && ny < height - 1) {
+            if (maze[ny][nx] == '#') {
+                maze[y + dy[i]][x + dx[i]] = ' ';
+                maze[ny][nx] = ' ';
+                carveMaze(nx, ny, width, height, maze);
+            }
+        }
+    }
+}
+
+/* bfs — returns number of cells explored */
+
+int bfs(int sx, int sy, int ex, int ey,
+        int width, int height,
+        char maze[height][width],
+        int visited[height][width],
+        int px[height][width],
+        int py[height][width]) {
+
+    Node q[height * width];
+    int front = 0, back = 0;
+    int explored = 0;
+
+    q[back++] = (Node){sx, sy};
+    visited[sy][sx] = 1;
+
+    int dx[] = {1, -1, 0, 0};
+    int dy[] = {0, 0, 1, -1};
+
+    while (front < back) {
+        Node cur = q[front++];
+        explored++;
+
+        if (cur.x == ex && cur.y == ey)
+            return explored;
+
+        for (int i = 0; i < 4; i++) {
+            int nx = cur.x + dx[i];
+            int ny = cur.y + dy[i];
+            if (nx >= 0 && nx < width &&
+                ny >= 0 && ny < height &&
+                !visited[ny][nx] &&
+                maze[ny][nx] != '#') {
+
+                visited[ny][nx] = 1;
+                px[ny][nx] = cur.x;
+                py[ny][nx] = cur.y;
+                q[back++] = (Node){nx, ny};
+            }
+        }
+    }
+    return explored;
+}
+
+/* dfs — returns number of cells explored */
+
+int dfs(int x, int y, int ex, int ey,
+        int width, int height,
+        char maze[height][width],
+        int visited[height][width],
+        int px[height][width],
+        int py[height][width],
+        int *explored) {
+
+    if (x == ex && y == ey)
+        return 1;
+
+    visited[y][x] = 1;
+    (*explored)++;
+
+    int dx[] = {1, -1, 0, 0};
+    int dy[] = {0, 0, 1, -1};
+
+    for (int i = 0; i < 4; i++) {
+        int nx = x + dx[i];
+        int ny = y + dy[i];
+        if (nx >= 0 && nx < width &&
+            ny >= 0 && ny < height &&
+            !visited[ny][nx] &&
+            maze[ny][nx] != '#') {
+
+            px[ny][nx] = x;
+            py[ny][nx] = y;
+
+            if (dfs(nx, ny, ex, ey, width, height, maze, visited, px, py, explored))
+                return 1;
+        }
+    }
+    return 0;
+}
+
+/* trace path, returns path length */
+
+int buildPath(int sx, int sy, int ex, int ey,
+              int width, int height,
+              char maze[height][width],
+              int px[height][width],
+              int py[height][width]) {
+
+    int x = ex, y = ey, len = 0;
+    while (!(x == sx && y == sy)) {
+        maze[y][x] = '.';
+        int tx = px[y][x];
+        int ty = py[y][x];
+        x = tx; y = ty;
+        len++;
+    }
+    return len;
+}
+
+/* print */
+
+void printMaze(int width, int height, char maze[height][width], int mode) {
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            if (maze[y][x] == '#')
+                printf("██");
+            else if (maze[y][x] == '.')
+                printf("%s██%s", mode == 1 ? BLUE : GREEN, RESET);
+            else
+                printf("  ");
+        }
+        printf("\\n");
+    }
+}
+
+/* wipe path dots off maze */
+
+void clearPath(int width, int height, char maze[height][width]) {
+    for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+            if (maze[y][x] == '.')
+                maze[y][x] = ' ';
+}
+
+/* reset visited/parent arrays */
+
+void resetArrays(int width, int height,
+                 int visited[height][width],
+                 int px[height][width],
+                 int py[height][width]) {
+    for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++) {
+            visited[y][x] = 0;
+            px[y][x] = -1;
+            py[y][x] = -1;
+        }
+}
+
+/* main */
+
+int main() {
+    int width, height;
+
+    printf("Enter width: ");
+    scanf("%d", &width);
+    printf("Enter height: ");
+    scanf("%d", &height);
+
+    if (width  % 2 == 0) width++;
+    if (height % 2 == 0) height++;
+
+    char maze[height][width];
+
+    for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+            maze[y][x] = '#';
+
+    srand(time(NULL));
+    carveMaze(1, 1, width, height, maze);
+
+    int sx = 1,         sy = 0;
+    int ex = width - 2, ey = height - 1;
+    maze[sy][sx] = ' ';
+    maze[ey][ex] = ' ';
+
+    printf("\\n--- UNSOLVED ---\\n");
+    printMaze(width, height, maze, 0);
+
+    int bfsVisited[height][width], bfsPx[height][width], bfsPy[height][width];
+    resetArrays(width, height, bfsVisited, bfsPx, bfsPy);
+    int bfsExplored = bfs(sx, sy, ex, ey, width, height, maze, bfsVisited, bfsPx, bfsPy);
+
+    int dfsVisited[height][width], dfsPx[height][width], dfsPy[height][width];
+    resetArrays(width, height, dfsVisited, dfsPx, dfsPy);
+    int dfsExplored = 0;
+    dfs(sx, sy, ex, ey, width, height, maze, dfsVisited, dfsPx, dfsPy, &dfsExplored);
+
+    int choice;
+    printf("\\nsolve with: 1 = BFS  |  2 = DFS\\n");
+    scanf("%d", &choice);
+
+    int shown = choice;
+    for (int round = 0; round < 2; round++) {
+        if (shown == 1) {
+            int len = buildPath(sx, sy, ex, ey, width, height, maze, bfsPx, bfsPy);
+            printf("\\n--- BFS (shortest path guaranteed) ---\\n");
+            printf("cells explored: %d  |  path length: %d\\n", bfsExplored, len);
+            printMaze(width, height, maze, 1);
+            clearPath(width, height, maze);
+        } else {
+            int len = buildPath(sx, sy, ex, ey, width, height, maze, dfsPx, dfsPy);
+            printf("\\n--- DFS (explores deep, not guaranteed shortest) ---\\n");
+            printf("cells explored: %d  |  path length: %d\\n", dfsExplored, len);
+            printMaze(width, height, maze, 2);
+            clearPath(width, height, maze);
+        }
+
+        if (round == 0) {
+            int other;
+            printf("\\nalso show %s? 1 = yes  |  0 = no\\n", shown == 1 ? "DFS" : "BFS");
+            scanf("%d", &other);
+            if (!other) break;
+            shown = (shown == 1) ? 2 : 1;
+        }
+    }
+
+    return 0;
+}`;
+
+sources['readme'] = `# Maze Generator + Solver (BFS & DFS)
+
+## Overview
+This project generates a random maze using a recursive backtracking algorithm and then solves it using both BFS and DFS algorithms. It visually displays the maze in the terminal and compares the performance of BFS vs DFS in terms of explored nodes and path length.
+
+---
+
+## Features
+- Random maze generation (recursive backtracking)
+- Maze visualization in terminal (ASCII + colored path output)
+- BFS solver (guaranteed shortest path)
+- DFS solver (non-optimal path)
+- Path reconstruction using parent tracking
+- Comparison of BFS vs DFS:
+  - Cells explored
+  - Path length
+- Interactive choice of solver
+
+---
+Optionally add something like this:
+for (int i = 0; i < width * height / 10; i++) {
+    int x = rand() % width;
+    int y = rand() % height;
+    if (maze[y][x] == '#')
+        maze[y][x] = ' ';
+}
+Which makes some holes and alternate pathways within the walls in order to turn the perfect maze into an IMPERFECT maze.
+Copy paste this after generating the maze (this line --> carveMaze(1, 1, width, height, maze);)
+This will yield different solutions depending on if you choose BFS or DFS.
+
+## How to Compile
+
+Use GCC:
+gcc maze.c -o maze`;
+
+sources['documentation'] = `Maze Generator & Solver Project Documentation
+
+1. PRD (Product Requirements Document)
+## Problem Statement
+This project demonstrates how different algorithms (BFS and DFS) behave when solving a maze generated with recursive backtracking.
+
+## Target Users
+Programming students
+Anyone interested in maze generation or pathfinding visualization
+
+## Goals
+- Generate a random solvable maze
+- Visualize maze structure
+- Compare BFS and DFS behavior
+- Show pathfinding differences
+
+## Key Features
+- Random maze generation
+- BFS solver (shortest path)
+- DFS solver (deep exploration)
+- Visual output in terminal
+- Performance comparison (explored nodes + path length)
+
+2. FSPEC (Functional Specification)
+## System Behavior
+### Maze Generation
+- Maze is initialized fully with walls
+- Recursive backtracking carves paths
+- Ensures all paths are reachable
+
+### Start and End Points
+- Start: (1, 0)
+- End: (width-2, height-1)
+- Ensures entry and exit are open
+
+### BFS Solver
+- Uses queue (FIFO)
+- Explores level by level
+- Guarantees shortest path
+- Tracks: visited nodes, parent nodes for path reconstruction
+
+### DFS Solver
+- Uses recursion (stack-based behavior)
+- Explores deep paths first
+- Does NOT guarantee shortest path
+- Tracks: visited nodes, parent nodes
+
+### Path Rendering
+- Path marked with .
+- Walls displayed as block characters
+- Path colored depending on algorithm
+
+### Output
+- Unsolved maze
+- Solved maze (BFS or DFS)
+- Statistics: cells explored, path length
+
+3. DEVSPEC (Development Specification)
+## Language & Tools
+- C (C99 standard)
+- GCC compiler
+- Terminal-based UI
+
+## Code Structure
+### Maze Generation
+- Function: carveMaze()
+- Recursive backtracking with randomized direction order
+- Carves 2-step paths to ensure walls remain
+
+### BFS Implementation
+- Function: bfs()
+- Queue-based traversal
+- Stores: visited array, parent coordinates (px, py)
+- Stops when endpoint is reached
+
+### DFS Implementation
+- Function: dfs()
+- Recursive depth-first traversal
+- Uses visited array
+- Stores parent nodes for backtracking path
+
+### Path Construction
+- Function: buildPath()
+- Traces back from end -> start
+- Marks path in maze as '.'
+
+### Visualization
+- Function: printMaze()
+- Converts walls to symbols, spaces to paths, and paths to colored solution paths
+
+## Memory Strategy
+- Stack arrays used for BFS queue
+- 2D arrays used for visited + parent tracking
+- No dynamic allocation for simplicity
+
+4. Testing
+## Test Cases
+### Test 1: Small Maze
+- Input: 5x5
+- Expected: valid path exists, BFS returns shortest path
+
+### Test 2: Medium Maze
+- Input: 21x21
+- Expected: BFS path length <= DFS path length
+
+### Test 3: Edge Case (Minimal Maze)
+- Input: 3x3
+- Expected: still generates valid path
+
+Conclusion
+This project demonstrates how traversal strategy impacts performance and results in graph-based problems like maze solving.`;
+
+sources['counter'] = `#include <stdio.h>
+
+int main() {
+    const char* str = "LOREM IPSUM DOLOR SIT AMET CONSECTETUER ADIPISCING";
+    int counts[27] = {0};
+
+    const char* m = str;
+    while (*m != '\\0') {
+        if (*m >= 'A' && *m <= 'Z') {
+            counts[*m - 'A']++;
+        }
+        m++;
+    }
+    for (int i = 0; i < 27; i++) {
+        char l = i + 'A';
+        printf("Letter %c: %d times\\n", l, counts[i]);
+    }
+
+    return 0;
+}`;
+
+sources['sumarray'] = `#include <stdio.h>
+
+int sum_array(int* array, int size, int sum) {
+    int i;
+    for (i = 0; i < size; i++) {
+        sum = sum + *(array + i);
+    }
+    return sum;
+}
+
+int main() {
+    int array[5];
+    int i;
+    for (i = 0; i < 5; i++) {
+        array[i] = i;
+    }
+    int size = sizeof(array) / sizeof(array[0]);
+    int sum = 0;
+    sum = sum_array(array, size, sum);
+    printf("The sum is: %d\\n", sum);
+    return 0;
+}`;
+
+sources['removemin'] = `#include <stdio.h>
+
+int min_finder(int *arr, int size) {
+    int* end = arr + size;
+    int min = *arr;
+    while (arr < end) {
+        if (*arr < min) {
+            min = *arr;
+        }
+        arr++;
+    }
+    return min;
+}
+
+int remove_min(int *arr, int size) {
+    int* read = arr;
+    int* write = arr;
+    int* end = arr + size;
+    int min = min_finder(arr, size);
+    while (read < end) {
+        if (*read != min) {
+            *write = *read;
+            write++;
+        }
+        read++;
+    }
+    return write - arr;
+}
+
+int main() {
+    int i;
+    int arr[] = {3, 2, 8, 5};
+    int size = sizeof(arr) / sizeof(arr[0]);
+    size = remove_min(arr, size);
+    for (i = 0; i < size; i++) {
+        printf("%d\\n", arr[i]);
+    }
+    return 0;
+}`;
+
+sources['strfund'] = `#include <stdio.h>
+
+void replace(char* m, char s, char r) {
+    while (*m != '\\0') {
+        if (*m == s) {
+            *m = r;
+        }
+        m++;
+    }
+}
+
+void make_uppercase(char* m) {
+    while (*m != '\\0') {
+        if (*m <= 'z' && *m >= 'a') {
+            *m = *m - ('a' - 'A');
+        }
+        m++;
+    }
+}
+
+int main() {
+    char str[] = "hello 90897 ??!?!?!  world";
+    make_uppercase(str);
+    printf("%s\\n", str);
+    return 0;
+}`;
+
+sources['replace'] = `#include <stdio.h>
+
+void replace(char* m, char s, char r) {
+    while (*m != '\\0') {
+        if (*m == s) {
+            *m = r;
+        }
+        m++;
+    }
+}
+
+void make_uppercase(char* m, int size) {
+    int i;
+    for (i = 0; i < size; i++) {
+        if (*m >= 97 && *m <= 122) {
+            *m = *m - 32;
+        }
+        m++;
+    }
+}
+
+void shift_left(char* m) {
+    char first = *m;
+    for (int i = 0; *m != '\\0'; i++) {
+        *m = *(m + 1);
+        m++;
+    }
+    *(m - 1) = first;
+}
+
+void remove_consecutive_duplicates(char* m) {
+    char* write = m;
+    for (int i = 0; *m != '\\0'; i++) {
+        if (*m != *(m + 1)) {
+            *write = *m;
+            write++;
+        }
+        m++;
+    }
+    *write = '\\0';
+}
+
+void normalize_spaces(char* m) {
+    char* write = m;
+    for (int i = 0; *m != '\\0'; i++) {
+        if (*m != ' ') {
+            *write = *m;
+            write++;
+        } else if (*m != *(m + 1) && *m == ' ') {
+            *write = *m;
+            write++;
+        }
+        m++;
+    }
+    *write = '\\0';
+}
+
+int digit_counter(char* m) {
+    int count0 = 0;
+    for (int i = 0; *m != '\\0'; i++) {
+        if (*m >= '0' && *m <= '9') {
+            count0++;
+        }
+        m++;
+    }
+    return count0;
+}
+
+int main() {
+    char str[] = "helooooooo dude 973 what??";
+    int count = digit_counter(str);
+    printf("%d\\n", count);
+    return 0;
+}`;
+
+// ── syntax highlight ──────────────────────────────────────────────────────────
+
+function highlight(code) {
+  const e = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  // we process line by line to handle comments cleanly
+  return code.split('\n').map(line => {
+    // line comment
+    if (/^\s*\/\//.test(line)) {
+      return `<span class="cm">${e(line)}</span>`;
+    }
+    // block comment lines
+    if (/^\s*\/\*/.test(line) || /^\s*\*/.test(line)) {
+      return `<span class="cm">${e(line)}</span>`;
+    }
+    // preprocessor
+    if (/^\s*#/.test(line)) {
+      return line.replace(/^(\s*)(#\w+)(\s+)(.*)$/, (_, sp, dir, ws, rest) => {
+        // highlight string in include
+        const restHl = rest.replace(/(".*?"|<.*?>)/, m => `<span class="str">${e(m)}</span>`);
+        return `${e(sp)}<span class="pp">${e(dir)}</span>${e(ws)}${restHl}`;
+      });
+    }
+
+    let s = e(line);
+
+    // strings and chars (after escaping)
+    s = s.replace(/(&quot;.*?&quot;|'.'|'\\.')/g, m => `<span class="str">${m}</span>`);
+
+    // numbers (standalone)
+    s = s.replace(/\b(\d+)\b/g, '<span class="nm">$1</span>');
+
+    // types
+    s = s.replace(/\b(int|char|void|float|double|long|short|unsigned|const|struct|typedef|size_t)\b/g,
+      '<span class="ty">$1</span>');
+
+    // keywords
+    s = s.replace(/\b(if|else|while|for|return|break|continue|switch|case|default|sizeof)\b/g,
+      '<span class="kw">$1</span>');
+
+    // function calls / definitions: word followed by (
+    s = s.replace(/\b([a-zA-Z_]\w*)\s*(?=\()/g, '<span class="fn">$1</span>');
+
+    return s;
+  }).join('\n');
+}
+
+// ── render all code blocks on load ───────────────────────────────────────────
+
+document.addEventListener('DOMContentLoaded', () => {
+  for (const [key, src] of Object.entries(sources)) {
+    const el = document.getElementById('code-' + key);
+    if (el) el.innerHTML = highlight(src);
+  }
+});
+
+// ── toggle open/close ─────────────────────────────────────────────────────────
+
+function toggle(key) {
+  const item = document.getElementById('item-' + key);
+  item.classList.toggle('open');
+}
+
+// ── copy to clipboard ─────────────────────────────────────────────────────────
+
+function copy(codeId, btn) {
+  // find which key this is
+  const key = codeId.replace('code-', '');
+  navigator.clipboard.writeText(sources[key]).then(() => {
+    btn.textContent = 'copied!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = 'copy';
+      btn.classList.remove('copied');
+    }, 1500);
+  });
+}
+</script>
+</body>
+</html>
